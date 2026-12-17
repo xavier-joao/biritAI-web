@@ -113,7 +113,7 @@
       light: 'Leve', medium: 'Médio', strong: 'Forte',
       how_to: 'Como fazer',
       glass: 'Copo',
-      garnish: 'Guarnição',
+      garnish: 'Decoração',
       you_typed: 'você digitou',
       save: 'Salvar drink',
       remove: 'Remover',
