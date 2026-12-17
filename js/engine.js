@@ -67,12 +67,15 @@ function makeNamer(rules) {
     return t.replace(/^[ .,\-'"]+|[ .,\-'"]+$/g, '');
   }
 
+  // Kinds people rarely tell apart share one name ("aged rum" -> "rum").
+  const simplify = (n) => (Object.prototype.hasOwnProperty.call(rules.simplify, n) ? rules.simplify[n] : n);
+
   function canonical(name) {
     const t = plain(name);
     if (!t || drop.test(t)) return null;
-    if (Object.prototype.hasOwnProperty.call(rules.user_aliases, t)) return rules.user_aliases[t];
-    for (const [re, std] of compiled) if (re.test(t)) return std;
-    return t;
+    if (Object.prototype.hasOwnProperty.call(rules.user_aliases, t)) return simplify(rules.user_aliases[t]);
+    for (const [re, std] of compiled) if (re.test(t)) return simplify(std);
+    return simplify(t);
   }
 
   // "rum" covers white/dark/aged rum, and "white rum" covers a recipe's plain "rum".
@@ -100,10 +103,18 @@ export async function loadEngine(base = 'data/') {
   });
   const [drinks, aliases, flavorMap, rules] = await Promise.all(
     ['drinks.json', 'aliases.json', 'flavor_map.json', 'rules.json'].map(get));
-  return createEngine({ drinks, aliases, flavorMap, rules });
+  // Portuguese names and words, so people can type "limão" or "açúcar". Optional.
+  const pt = await get('i18n/pt_terms.json').catch(() => null);
+  const extraAliases = pt ? { ...pt.aliases, ...invert(pt.ingredients) } : {};
+  return createEngine({ drinks, aliases, flavorMap, rules, extraAliases });
 }
 
-export function createEngine({ drinks: rawDrinks, aliases: rawAliases, flavorMap, rules }) {
+// {"lime juice": "suco de limão"} -> {"suco de limão": "lime juice"}
+function invert(obj) {
+  return Object.fromEntries(Object.entries(obj).map(([k, v]) => [v, k]));
+}
+
+export function createEngine({ drinks: rawDrinks, aliases: rawAliases, flavorMap, rules, extraAliases = {} }) {
   const { plain, canonical, expand, families, userAliases } = makeNamer(rules);
 
   const drinks = rawDrinks.map(([name, ingredients, recipe, garnish, glass]) => ({
@@ -124,6 +135,13 @@ export function createEngine({ drinks: rawDrinks, aliases: rawAliases, flavorMap
   const aliases = new Map();
   for (const [k, v] of Object.entries({ ...rawAliases, ...userAliases })) {
     if (allIngredients.has(v)) aliases.set(k, v);
+  }
+  // Extra (Portuguese) names never override an English one.
+  for (const [k, v] of Object.entries(extraAliases)) {
+    const key = plain(k);
+    if (key && !aliases.has(key) && !allIngredients.has(key) && (allIngredients.has(v) || families[v])) {
+      aliases.set(key, v);
+    }
   }
   const aliasKeys = [...aliases.keys()];
 
@@ -323,43 +341,63 @@ export function createEngine({ drinks: rawDrinks, aliases: rawAliases, flavorMap
     savory: 'savory', savoury: 'savory', salty: 'savory', smoky: 'savory',
     fruity: 'fruity', tropical: 'fruity', juicy: 'fruity', berry: 'fruity', summery: 'fruity',
     creamy: 'creamy', rich: 'creamy', silky: 'creamy', frothy: 'creamy',
+    // Portuguese (accents are removed before matching)
+    doce: 'sweet', adocicado: 'sweet', adocicada: 'sweet', sobremesa: 'sweet',
+    azedo: 'sour', azeda: 'sour', citrico: 'sour', citrica: 'sour', acido: 'sour', acida: 'sour',
+    amargo: 'bitter', amarga: 'bitter',
+    picante: 'spicy', apimentado: 'spicy', apimentada: 'spicy',
+    herbal: 'herbal', herbaceo: 'herbal', mentolado: 'herbal', mentolada: 'herbal', fresco: 'herbal', fresca: 'herbal',
+    salgado: 'savory', salgada: 'savory', defumado: 'savory', defumada: 'savory',
+    frutado: 'fruity', frutada: 'fruity', frutal: 'fruity', frutas: 'fruity', tropical: 'fruity', tropicais: 'fruity',
+    cremoso: 'creamy', cremosa: 'creamy', encorpado: 'creamy', encorpada: 'creamy',
   };
   const STRENGTH_WORDS = {
     strong: 'strong', boozy: 'strong', stiff: 'strong', stirred: 'strong', 'spirit-forward': 'strong',
     light: 'light', refreshing: 'light', easy: 'light', low: 'light', long: 'light',
     sessionable: 'light', tall: 'light', fizzy: 'light', bubbly: 'light',
     lighter: 'light', weaker: 'light', stronger: 'strong',
+    forte: 'strong', fortes: 'strong', alcoolico: 'strong', alcoolica: 'strong',
+    leve: 'light', leves: 'light', suave: 'light', refrescante: 'light', fraco: 'light', fraca: 'light',
+    longo: 'light', gaseificado: 'light', borbulhante: 'light',
   };
   // Words that point at ingredients without requiring them: they add a bonus.
   const HINT_WORDS = {
     tropical: ['pineapple juice', 'pineapple', 'passion fruit juice', 'passion fruit syrup', 'mango puree',
-      'coconut rum', 'cream of coconut', 'guava juice', 'orgeat syrup', 'falernum'],
-    tiki: ['pineapple juice', 'orgeat syrup', 'falernum', 'passion fruit syrup', 'dark rum', 'aged rum',
-      'allspice dram', 'overproof rum'],
-    smoky: ['mezcal', 'peated scotch whisky'],
-    minty: ['mint leaves', 'white creme de menthe'],
-    chocolate: ['dark creme de cacao', 'white creme de cacao', 'chocolate bitters'],
+      'coconut liqueur', 'cream of coconut', 'guava juice', 'orgeat syrup', 'falernum'],
+    tiki: ['pineapple juice', 'orgeat syrup', 'falernum', 'passion fruit syrup', 'rum', 'allspice dram'],
+    smoky: ['mezcal'],
+    minty: ['mint leaves', 'creme de menthe'],
+    chocolate: ['creme de cacao'],
     berry: ['raspberries', 'strawberries', 'blackberries', 'blueberries', 'raspberry liqueur',
       'creme de cassis', 'blackberry liqueur'],
     fizzy: ['soda water', 'sparkling wine', 'tonic water', 'ginger beer'],
     bubbly: ['sparkling wine'],
+    defumado: ['mezcal'],
+    defumada: ['mezcal'],
+    mentolado: ['mint leaves', 'creme de menthe'],
+    chocolate: ['creme de cacao'],
+    borbulhante: ['soda water', 'sparkling wine', 'tonic water', 'ginger beer'],
+    gaseificado: ['soda water', 'tonic water'],
   };
   const NEGATED = new RegExp(
-    "(?:no|without|not|except|avoid|hate|allergic to|nothing with)\\s+([a-z0-9'& -]+?)"
-    + '(?=,|\\.|;|\\band\\b|\\bbut\\b|\\bwith\\b|$)', 'g');
+    "(?:no|without|not|except|avoid|hate|allergic to|nothing with|sem|nada de|nao|exceto|evitar|alergia a|alergico a)"
+    + "\\s+([a-z0-9'& -]+?)"
+    + '(?=,|\\.|;|\\band\\b|\\bbut\\b|\\bwith\\b|\\be\\b|\\bmas\\b|\\bcom\\b|$)', 'g');
   const STOPWORDS = new Set(('a an and or the with something some drink drinks cocktail cocktails i want like '
     + 'me for please make can you give that is but more less very really kind of '
-    + 'made using use any have got').split(' '));
+    + 'made using use any have got '
+    + 'um uma algo algum alguma com e ou de do da dos das o os as drinque drinques coquetel coqueteis '
+    + 'quero gostaria tipo como mas mais menos muito bem pra para por favor que eu tenho tem usando '
+    + 'parecido parecida igual ao na no em feito feita bebida').split(' '));
   const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 
   // Long, non-alcoholic fillers make a drink light; without them (and without
   // citrus or dairy) a drink is spirit-forward.
   const LONG_MIXERS = new Set(['soda water', 'tonic water', 'ginger beer', 'ginger ale', 'cola', 'lemonade',
-    'sparkling wine', 'beer or cider', 'grapefruit soda', 'bitter lemon', 'cream soda', 'coconut water', 'tea',
+    'sparkling wine', 'beer', 'cider', 'grapefruit soda', 'bitter lemon', 'cream soda', 'coconut water', 'tea',
     'orange juice', 'pineapple juice', 'cranberry juice', 'apple juice', 'grapefruit juice', 'tomato juice',
-    'pomegranate juice', 'passion fruit juice', 'pear juice', 'mandarin juice', 'guava juice',
-    'blood orange juice']);
-  const SOFTENERS = new Set(['lemon juice', 'lime juice', 'cream', 'egg white', 'egg yolk', 'whole egg',
+    'pomegranate juice', 'passion fruit juice', 'pear juice', 'mandarin juice', 'guava juice']);
+  const SOFTENERS = new Set(['lemon juice', 'lime juice', 'cream', 'egg',
     'cream of coconut', 'coconut milk', 'ice cream', 'milk', 'coffee']);
 
   function drinkStrength(ingredients) {

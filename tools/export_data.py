@@ -38,6 +38,7 @@ dump("rules.json", {
     "brand_prefix": canonical.BRAND_PREFIX.pattern,
     "rules": canonical.RULES,
     "user_aliases": canonical.USER_ALIASES,
+    "simplify": canonical.SIMPLIFY,
     "families": {k: sorted(v) for k, v in canonical.FAMILIES.items()},
 })
 print(f"{len(drinks)} drinks exported to {os.path.normpath(out)}")

@@ -20,6 +20,8 @@
         import { loadEngine } from './js/engine.js';
         loadEngine('data/').then(window.__engineResolve, window.__engineReject);
     </script>
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
@@ -491,554 +493,374 @@
             background: rgba(200,146,42,0.15);
             color: var(--amber-light);
         }
+
+        /* ---- Header extras ---- */
+        .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .lang-toggle {
+            display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px;
+            background: rgba(255,255,255,0.03);
+        }
+        .lang-toggle button {
+            border: none; background: none; cursor: pointer; color: var(--muted);
+            font-size: 11px; letter-spacing: 0.12em; padding: 5px 11px; border-radius: 999px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .lang-toggle button.active { background: rgba(200,146,42,0.22); color: var(--amber-light); }
+        .lang-toggle button:hover:not(.active) { color: var(--cream-dim); }
+
+        /* ---- Your bar card ---- */
+        .card-title { font-size: 22px; color: var(--cream); margin-bottom: 4px; }
+        .card-hint { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+        .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .action-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .action-row > button { flex: 1 1 200px; }
+        .link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+        .link-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: none; border: none; cursor: pointer; padding: 0;
+            font-size: 13px; color: var(--amber-light); text-decoration: underline;
+            text-decoration-color: rgba(232,184,75,0.35); text-underline-offset: 3px;
+        }
+        .link-btn:hover { text-decoration-color: currentColor; }
+        .link-btn.inline { font-size: 12px; color: var(--green-light); text-decoration-color: rgba(125,212,160,0.4); }
+        .describe-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+        .describe-form input { flex: 3 1 240px; }
+        .describe-form button { flex: 1 1 140px; }
+
+        /* ---- What to buy next ---- */
+        .next-panel {
+            border: 1px solid var(--green-border); background: var(--green-surface);
+            border-radius: 16px; padding: 14px 16px;
+        }
+        .next-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+        .next-panel-head p { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green-light); }
+        .next-row { border-top: 1px solid rgba(61,138,94,0.18); padding: 10px 0; }
+        .next-row:first-of-type { border-top: none; }
+        .next-row-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .next-name { font-size: 15px; font-weight: 500; color: var(--cream); }
+        .next-name::first-letter { text-transform: uppercase; }
+        .next-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .btn-add {
+            display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+            padding: 8px 14px; border-radius: 999px; cursor: pointer;
+            font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+            background: var(--green); color: #fff; border: 1px solid var(--green);
+            transition: background 0.15s, transform 0.1s;
+        }
+        .btn-add:hover { background: #4AA070; }
+        .btn-add:active { transform: scale(0.97); }
+        .next-examples { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; padding-left: 2px; }
+        .next-example { display: flex; flex-direction: column; gap: 1px; }
+
+        /* ---- Results ---- */
+        .results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .drink-name { font-size: 20px; font-weight: 600; color: var(--cream); line-height: 1.2; }
+        .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+        .pill-muted { color: var(--muted); border: 1px solid var(--border); }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ing-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 12px; padding: 4px 10px; border-radius: 999px; line-height: 1.3;
+        }
+        .ing-chip.have { background: rgba(80,160,100,0.14); border: 1px solid rgba(80,160,100,0.35); color: #9FE0B8; }
+        .ing-chip.missing { border: 1px dashed rgba(240,128,112,0.55); color: #F08070; }
+        .ing-chip.neutral { border: 1px solid rgba(255,255,255,0.1); color: var(--cream-dim); background: rgba(255,255,255,0.03); }
+        .flavor-mini { margin-top: 12px; }
+        .flavor-strip { display: flex; height: 5px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.06); }
+        .flavor-strip span { height: 100%; }
+        .flavor-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+        .flavor-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+        .recipe-meta { font-size: 12px !important; color: var(--muted) !important; }
+        .footer-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); text-decoration: none; }
+        .footer-link:hover { color: var(--cream); }
+
+        /* ---- Age gate ---- */
+        .age-gate {
+            position: fixed; inset: 0; z-index: 9999; background: rgba(15, 11, 8, 0.92);
+            backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 24px;
+        }
+        .age-box {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+            padding: 40px 36px; max-width: 380px; width: 100%; text-align: center;
+        }
+        .age-no {
+            flex: 1; padding: 13px; border-radius: 10px; font-size: 13px; font-weight: 500;
+            letter-spacing: 0.08em; text-transform: uppercase; background: transparent; color: var(--muted);
+            border: 1px solid var(--border); cursor: pointer;
+        }
+        .age-no:hover { color: var(--cream); border-color: var(--border-strong); }
+
+        @media (max-width: 520px) {
+            .surface-card { padding: 20px 16px; }
+            .drink-card { padding: 16px; }
+        }
     </style>
 </head>
 <body>
 
-<div
-    x-data="{
-        tab: 'search',
-        bookmarks: [],
-        searchResults: [],
-        summary: null,
-        resultMode: 'bar',
-        nlQuery: '',
-        nlFilters: null,
-        nlLoading: false,
-        searched_ingredients: [],
-        ingredientTags: [],
-        best_guess: [],
-        corrections: [],
-        loading: false,
-        loadingNext: false,
-        exactMatch: false,
-        nextSuggestions: [],
-        expandedSuggestion: null,
-        sortOrder: 'match',
-        hasSearched: false,
-        allIngredients: [],
-        acSuggestions: [],
-        acIndex: -1,
-        acOpen: false,
-        ready: false,
-        loadError: false,
-        async init() {
-            const saved = localStorage.getItem('drinkBookmarks_v2');
-            this.bookmarks = saved ? JSON.parse(saved) : [];
-            try {
-                const engine = await window.engineReady;
-                this.allIngredients = engine.vocabList;
-                this.ready = true;
-            } catch(e) {
-                console.error(e);
-                this.loadError = true;
-            }
-        },
-        acInput(e) {
-            const val = e.target.value.trim().toLowerCase();
-            if (!val) { this.acSuggestions = []; this.acOpen = false; this.acIndex = -1; return; }
-            this.acSuggestions = this.allIngredients
-                .filter(i => i.includes(val) && !this.ingredientTags.includes(i))
-                .slice(0, 8);
-            this.acIndex = -1;
-            this.acOpen = this.acSuggestions.length > 0;
-        },
-        acKeydown(e) {
-            if (!this.acOpen) { this.addIngredientTag(e); return; }
-            if (e.key === 'ArrowDown') { e.preventDefault(); this.acIndex = Math.min(this.acIndex + 1, this.acSuggestions.length - 1); return; }
-            if (e.key === 'ArrowUp')   { e.preventDefault(); this.acIndex = Math.max(this.acIndex - 1, -1); return; }
-            if (e.key === 'Escape')    { this.acOpen = false; this.acIndex = -1; return; }
-            if ((e.key === 'Enter' || e.key === ',') && this.acIndex >= 0) {
-                e.preventDefault();
-                this.acSelect(this.acSuggestions[this.acIndex]);
-                return;
-            }
-            this.addIngredientTag(e);
-        },
-        acSelect(ingredient) {
-            if (!this.ingredientTags.includes(ingredient)) this.ingredientTags.push(ingredient);
-            const el = document.getElementById('ingredients');
-            if (el) el.value = '';
-            this.acSuggestions = []; this.acOpen = false; this.acIndex = -1;
-            this.nextSuggestions = []; this.expandedSuggestion = null;
-            try { this.searchDrinks(); } catch(err) { console.error(err); }
-        },
-        acClose() { this.acOpen = false; this.acIndex = -1; },
-        addIngredientTag(e) {
-            if (e.key === 'Enter' || e.key === ',') {
-                e.preventDefault();
-                const input = e.target;
-                const ingredient = input.value.trim();
-                if (ingredient && !this.ingredientTags.includes(ingredient.toLowerCase())) {
-                    this.ingredientTags.push(ingredient.toLowerCase());
-                }
-                input.value = '';
-                this.nextSuggestions = [];
-                this.expandedSuggestion = null;
-                try { this.searchDrinks(); } catch(err) { console.error(err); }
-            }
-        },
-        removeIngredientTag(index) {
-            this.ingredientTags.splice(index, 1);
-            this.nextSuggestions = [];
-            this.expandedSuggestion = null;
-            if (this.ingredientTags.length === 0) {
-                this.corrections = []; this.best_guess = [];
-                this.searchResults = []; this.summary = null;
-                this.hasSearched = false;
-            } else {
-                try { this.searchDrinks(); } catch(err) { console.error(err); }
-            }
-        },
-        async searchDrinks(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            try {
-                const inputEl = document.getElementById('ingredients');
-                const inputVal = inputEl ? inputEl.value.trim() : '';
-                if (inputVal) {
-                    const lower = inputVal.toLowerCase();
-                    if (!this.ingredientTags.includes(lower)) this.ingredientTags.push(lower);
-                    if (inputEl) inputEl.value = '';
-                }
-            } catch(err) { console.warn(err); }
-            if (!this.ingredientTags.length) return;
-            this.loading = true;
-            this.hasSearched = true;
-            try {
-                const engine = await window.engineReady;
-                const data = this.exactMatch
-                    ? engine.exactMatch(this.ingredientTags)
-                    : engine.suggest(this.ingredientTags);
-                this.resultMode = 'bar';
-                this.nlFilters = null;
-                this.summary = data.summary || null;
-                this.searchResults = data.similar_drinks;
-                this.best_guess = data.best_guess || [];
-                this.corrections = data.corrections || [];
-                this.searched_ingredients = this.ingredientTags;
-            } catch(err) {
-                console.error(err);
-            } finally {
-                this.loading = false;
-            }
-        },
-        async describeSearch() {
-            const q = this.nlQuery.trim();
-            if (!q) return;
-            this.nlLoading = true;
-            this.hasSearched = true;
-            try {
-                const engine = await window.engineReady;
-                const data = engine.search(q);
-                this.resultMode = 'describe';
-                this.nlFilters = data.filters;
-                this.summary = null;
-                this.corrections = [];
-                this.searchResults = data.similar_drinks || [];
-            } catch(err) {
-                console.error(err);
-            } finally {
-                this.nlLoading = false;
-            }
-        },
-        async suggestNextIngredient() {
-            if (!this.ingredientTags.length) return;
-            this.loadingNext = true;
-            this.nextSuggestions = [];
-            this.expandedSuggestion = null;
-            try {
-                const engine = await window.engineReady;
-                this.nextSuggestions = engine.suggestNext(this.ingredientTags, 5);
-            } catch(err) {
-                console.error(err);
-            } finally {
-                this.loadingNext = false;
-            }
-        },
-        toggleSuggestion(index) {
-            this.expandedSuggestion = this.expandedSuggestion === index ? null : index;
-        },
-        toggleBookmark(drink) {
-            if (!drink || !drink.name) return;
-            const index = this.bookmarks.findIndex(b => b.name === drink.name);
-            if (index > -1) { this.bookmarks.splice(index, 1); } else { this.bookmarks.push(drink); }
-            localStorage.setItem('drinkBookmarks_v2', JSON.stringify(this.bookmarks));
-        },
-        isBookmarked(drinkName) {
-            return this.bookmarks.some(b => b.name === drinkName);
-        },
-        sortedResults() {
-            if (this.sortOrder === 'alpha') return [...this.searchResults].sort((a,b) => a.name.localeCompare(b.name));
-            if (this.sortOrder === 'alpha-desc') return [...this.searchResults].sort((a,b) => b.name.localeCompare(a.name));
-            return this.searchResults;
-        },
-        clearAll() {
-            this.ingredientTags = [];
-            this.searchResults = [];
-            this.summary = null;
-            this.nlFilters = null;
-            this.hasSearched = false;
-            this.corrections = [];
-            this.best_guess = [];
-            this.nextSuggestions = [];
-            this.expandedSuggestion = null;
-        }
-    }"
-    x-init="init()"
->
+<div x-data="drinkApp()">
 
     <!-- Header -->
     <header class="site-header">
         <div class="header-inner">
-            <div class="logo-wrap">
-                <div class="logo-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8B84B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M8 22h8M12 11v11M3 3h18l-2 8H5L3 3zM6 8h12"/>
-                    </svg>
+            <div class="header-top">
+                <div class="logo-wrap">
+                    <div class="logo-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8B84B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 22h8M12 11v11M3 3h18l-2 8H5L3 3zM6 8h12"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="logo-title">birit<span style="color: var(--amber);">AI</span></div>
+                        <div class="logo-sub" x-text="t('tagline')"></div>
+                    </div>
                 </div>
-                <div>
-                    <div class="logo-title">birit<span style="color: var(--amber);">AI</span></div>
-                    <div class="logo-sub">Cocktails from what you have</div>
+                <div class="lang-toggle" role="group" aria-label="Language / Idioma">
+                    <button type="button" @click="setLang('en')" :class="lang === 'en' ? 'active' : ''" :aria-pressed="lang === 'en'">EN</button>
+                    <button type="button" @click="setLang('pt')" :class="lang === 'pt' ? 'active' : ''" :aria-pressed="lang === 'pt'">PT</button>
                 </div>
             </div>
 
-            <!-- Tab nav -->
             <nav class="tab-nav">
-                <button type="button" @click="tab = 'search'" :class="tab === 'search' ? 'tab-link active' : 'tab-link'">
-                    Search
-                </button>
+                <button type="button" @click="tab = 'search'" :class="tab === 'search' ? 'tab-link active' : 'tab-link'" x-text="t('tab_search')"></button>
                 <button type="button" @click="tab = 'bookmarks'" :class="tab === 'bookmarks' ? 'tab-link active' : 'tab-link'">
-                    Saved
+                    <span x-text="t('tab_saved')"></span>
                     <span x-show="bookmarks.length > 0" x-text="bookmarks.length" class="count-badge"></span>
                 </button>
             </nav>
         </div>
     </header>
 
-    <!-- Page body -->
     <div class="page-body">
 
         <!-- ── SEARCH TAB ── -->
         <div x-show="tab === 'search'" class="stack-24">
 
-            <!-- Input panel -->
+            <!-- Your bar -->
             <section class="surface-card">
-                <h2 class="display-font" style="font-size: 22px; color: var(--cream); margin-bottom: 4px;">Your bar</h2>
-                <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Add ingredients one by one. Press Enter or comma to confirm.</p>
-                <p x-show="!ready && !loadError" style="font-size: 12px; color: var(--muted); margin: -8px 0 12px;"><span class="spinner" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span>Loading 6,700+ recipes…</p>
-                <p x-show="loadError" x-cloak style="font-size: 12px; color: #F08070; margin: -8px 0 12px;">Couldn't load the recipes. Please refresh the page.</p>
+                <h2 class="display-font card-title" x-text="t('bar_title')"></h2>
+                <p class="card-hint" x-text="t('bar_hint')"></p>
+                <p x-show="!ready && !loadError" class="card-hint" style="margin-top:-8px;"><span class="spinner" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span><span x-text="t('loading')"></span></p>
+                <p x-show="loadError" x-cloak style="font-size: 12px; color: #F08070; margin: -8px 0 12px;" x-text="t('load_error')"></p>
 
-                <div class="ac-wrap" style="margin-bottom: 8px;" @click.outside="acClose()">
-                    <input
-                        type="text"
-                        id="ingredients"
-                        @input="acInput"
-                        @keydown="acKeydown"
-                        class="drink-input"
-                        placeholder="type an ingredient and press Enter…"
-                        autocomplete="off"
-                    >
+                <div class="ac-wrap" @click.outside="acClose()">
+                    <input type="text" id="ingredients" @input="acInput" @keydown="acKeydown"
+                           class="drink-input" :placeholder="t('placeholder')" autocomplete="off" autocapitalize="off">
                     <div x-show="acOpen" x-cloak class="ac-dropdown">
                         <template x-for="(item, idx) in acSuggestions" :key="item">
-                            <div
-                                class="ac-item"
-                                :class="idx === acIndex ? 'ac-active' : ''"
-                                @mousedown.prevent="acSelect(item)"
-                                x-text="item"
-                            ></div>
+                            <div class="ac-item" :class="idx === acIndex ? 'ac-active' : ''" @mousedown.prevent="acSelect(item)" x-text="item"></div>
                         </template>
                     </div>
                 </div>
 
                 <!-- Tags -->
-                <div x-show="ingredientTags.length > 0" class="flex flex-wrap gap-2 mt-3 mb-4">
-                    <template x-for="(tag, index) in ingredientTags" :key="index">
+                <div x-show="ingredientTags.length > 0" class="tag-row">
+                    <template x-for="(tag, index) in ingredientTags" :key="tag">
                         <span class="ingredient-tag">
-                            <span x-text="tag"></span>
-                            <button type="button" @click="removeIngredientTag(index)">×</button>
+                            <span x-text="tagLabel(tag)"></span>
+                            <button type="button" @click="removeIngredientTag(index)" aria-label="remove">×</button>
                         </span>
                     </template>
                 </div>
 
                 <!-- Corrections -->
-                <div x-show="corrections.length > 0" style="margin-bottom: 16px;">
-                    <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">Did you mean:</p>
-                    <div class="flex flex-wrap gap-2">
+                <div x-show="corrections.length > 0" style="margin-top: 12px;">
+                    <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;" x-text="t('did_you_mean')"></p>
+                    <div class="tag-row" style="margin-top:0;">
                         <template x-for="(c, i) in corrections" :key="i">
-                            <button type="button" @click="ingredientTags = best_guess; searchDrinks()" class="correction-btn">
+                            <button type="button" @click="applyCorrections()" class="correction-btn">
                                 <span x-text="c.original"></span>
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                                <span x-text="c.corrected"></span>
+                                <span x-text="ing(c.corrected)"></span>
                             </button>
                         </template>
-                        <button type="button" @click="ingredientTags = best_guess; searchDrinks()" class="correction-btn" style="font-weight:500;">Apply all</button>
+                        <button type="button" @click="applyCorrections()" class="correction-btn" style="font-weight:500;" x-text="t('apply_all')"></button>
                     </div>
                 </div>
 
                 <!-- Exact match toggle -->
-                <div style="margin-bottom: 20px;">
-                    <label class="toggle-wrap" @click="exactMatch = !exactMatch; if(ingredientTags.length) searchDrinks()">
-                        <div class="toggle-track" :class="exactMatch ? 'on' : ''">
-                            <div class="toggle-thumb"></div>
-                        </div>
-                        <span style="font-size: 12px; color: var(--muted);">Exact match only</span>
-                    </label>
-                </div>
+                <label class="toggle-wrap" style="margin: 16px 0 18px;" @click="exactMatch = !exactMatch; if (ingredientTags.length) searchDrinks()">
+                    <div class="toggle-track" :class="exactMatch ? 'on' : ''"><div class="toggle-thumb"></div></div>
+                    <span style="font-size: 12px; color: var(--muted);" x-text="t('exact_only')"></span>
+                </label>
 
-                <!-- Action buttons -->
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <!-- Actions -->
+                <div class="action-row">
                     <button type="button" @click="searchDrinks()" :disabled="loading" class="btn-primary">
                         <span x-show="loading" class="spinner"></span>
                         <svg x-show="!loading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                        <span x-text="loading ? 'Searching…' : 'Search drinks'"></span>
+                        <span x-text="loading ? t('searching') : t('search_btn')"></span>
                     </button>
-                    <button type="button" @click="suggestNextIngredient()" :disabled="loadingNext" class="btn-secondary">
+                    <button type="button" @click="suggestNextIngredient()" :disabled="loadingNext || !ingredientTags.length" class="btn-secondary">
                         <span x-show="loadingNext" class="spinner"></span>
-                        <svg x-show="!loadingNext" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9"/><path d="M12 7l5 5-5 5"/><path d="M7 12h10"/></svg>
-                        <span x-text="loadingNext ? 'Thinking…' : 'Suggest next'"></span>
+                        <svg x-show="!loadingNext" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                        <span x-text="loadingNext ? t('thinking') : t('next_btn')"></span>
                     </button>
                 </div>
 
-                <div x-show="ingredientTags.length > 0" style="margin-top: 12px;">
-                    <button type="button" @click="clearAll()" class="clear-btn">Clear ingredients</button>
+                <div class="link-row">
+                    <button type="button" class="link-btn" @click="describeOpen = !describeOpen; if (describeOpen) $nextTick(() => $refs.nl.focus())">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <span x-text="describeOpen ? t('describe_close') : t('describe_open')"></span>
+                    </button>
+                    <button x-show="ingredientTags.length > 0" type="button" @click="clearAll()" class="clear-btn" x-text="t('clear')"></button>
                 </div>
-            </section>
 
-            <!-- Describe what you want -->
-            <section class="surface-card">
-                <h2 class="display-font" style="font-size: 22px; color: var(--cream); margin-bottom: 4px;">Or describe it</h2>
-                <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Try “something fruity and light with gin, no egg” or “like a negroni but lighter”.</p>
-                <form @submit.prevent="describeSearch()" style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <input type="text" x-model="nlQuery" maxlength="300" class="drink-input" style="flex: 3; min-width: 220px;"
-                           placeholder="what are you in the mood for?" autocomplete="off">
-                    <button type="submit" :disabled="nlLoading || !nlQuery.trim()" class="btn-primary" style="flex: 1; min-width: 140px;">
+                <!-- Describe what you want (collapsed by default) -->
+                <form x-show="describeOpen" x-cloak @submit.prevent="describeSearch()" class="describe-form">
+                    <input type="text" x-ref="nl" x-model="nlQuery" maxlength="300" class="drink-input" :placeholder="t('describe_ph')" autocomplete="off">
+                    <button type="submit" :disabled="nlLoading || !nlQuery.trim()" class="btn-primary">
                         <span x-show="nlLoading" class="spinner"></span>
-                        <span x-text="nlLoading ? 'Searching…' : 'Find drinks'"></span>
+                        <span x-text="nlLoading ? t('searching') : t('find')"></span>
                     </button>
                 </form>
             </section>
 
-            <!-- Next ingredient suggestions -->
-            <section x-show="nextSuggestions.length > 0" x-cloak>
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-                    <p style="font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--green-light);">Suggested next ingredients</p>
-                    <button type="button" @click="nextSuggestions = []; expandedSuggestion = null"
-                        class="bookmark-btn" style="color: var(--muted);">
+            <!-- What to buy next -->
+            <section id="next-panel" x-show="nextSuggestions.length > 0" x-cloak class="next-panel">
+                <div class="next-panel-head">
+                    <p x-text="t('next_title')"></p>
+                    <button type="button" @click="nextSuggestions = []; expandedSuggestion = null" class="bookmark-btn" style="color: var(--muted);" aria-label="close">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <template x-for="(suggestion, index) in nextSuggestions" :key="index">
-                        <div class="next-card">
-                            <div class="next-card-header">
-                                <button type="button"
-                                    @click="if (!ingredientTags.includes(suggestion.ingredient)) { ingredientTags.push(suggestion.ingredient); nextSuggestions = []; expandedSuggestion = null; searchDrinks(); }"
-                                    class="flex items-center gap-2 group text-left" style="background:none;border:none;cursor:pointer;padding:0;">
-                                    <span style="font-size: 14px; font-weight: 500; text-transform: capitalize; color: var(--green-light);" x-text="suggestion.ingredient"></span>
-                                </button>
-                                <button type="button" @click="toggleSuggestion(index)"
-                                    style="display:flex; align-items:center; gap:10px; background:none;border:none;cursor:pointer;padding:0;">
-                                    <span class="pill"
-                                        :class="{
-                                            'pill-green':  suggestion.score >= 0.7,
-                                            'pill-yellow': suggestion.score >= 0.4 && suggestion.score < 0.7,
-                                            'pill-red':    suggestion.score < 0.4
-                                        }"
-                                        x-text="suggestion.unlocks > 0
-                                            ? 'unlocks ' + suggestion.unlocks + ' drink' + (suggestion.unlocks === 1 ? '' : 's')
-                                            : 'gets you closer'"></span>
-                                    <span style="font-size: 12px; color: var(--muted);" x-text="suggestion.matching_drinks.length + ' example' + (suggestion.matching_drinks.length === 1 ? '' : 's')"></span>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                        :style="expandedSuggestion === index ? 'transform:rotate(180deg);' : ''"
-                                        style="color: var(--muted); transition: transform 0.2s; flex-shrink:0;">
-                                        <path d="M6 9l6 6 6-6"/>
-                                    </svg>
-                                </button>
+                <template x-for="(s, index) in nextSuggestions" :key="s.ingredient">
+                    <div class="next-row">
+                        <div class="next-row-main">
+                            <div style="min-width:0;">
+                                <p class="next-name" x-text="ing(s.ingredient)"></p>
+                                <p class="next-sub">
+                                    <span x-text="s.unlocks > 0 ? t('unlocks', s.unlocks) : t('closer')"></span>
+                                    <template x-if="s.matching_drinks.length > 0">
+                                        <span>
+                                            ·
+                                            <button type="button" class="link-btn inline" @click="toggleSuggestion(index)"
+                                                x-text="expandedSuggestion === index ? t('hide_drinks') : t('see_drinks')"></button>
+                                        </span>
+                                    </template>
+                                </p>
                             </div>
-                            <div x-show="expandedSuggestion === index" x-cloak class="next-card-body">
-                                <template x-for="(drink, di) in suggestion.matching_drinks" :key="di">
-                                    <div class="next-drink-row">
-                                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-                                            <span class="display-font" style="font-size: 17px; font-weight: 600; color: var(--cream);" x-text="drink.name"></span>
-                                            <span class="pill pill-amber" x-text="(drink.similarity * 100).toFixed(1) + '% match'"></span>
-                                        </div>
-                                        <div x-show="drink.ingredient_matches && drink.ingredient_matches.length > 0" class="flex flex-wrap gap-1.5 mb-2">
-                                            <template x-for="match in drink.ingredient_matches" :key="match.user_ingredient + match.matched_ingredient">
-                                                <span style="display: contents;">
-                                                    <span x-show="match.score >= 100" class="match-chip-exact">
-                                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                                                        <span x-text="match.matched_ingredient"></span>
-                                                    </span>
-                                                    <span x-show="match.score < 100" class="match-chip" style="font-size:11px;">
-                                                        <span x-text="match.user_ingredient" style="color: var(--cream);"></span>
-                                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                                                        <span x-text="match.matched_ingredient" style="color: var(--muted);"></span>
-                                                        <span class="pill"
-                                                            :class="{'pill-green': match.score > 85, 'pill-yellow': match.score > 70 && match.score <= 85, 'pill-red': match.score <= 70}"
-                                                            style="font-size:10px;" x-text="Math.round(match.score) + '%'"></span>
-                                                    </span>
-                                                </span>
-                                            </template>
-                                        </div>
-                                        <p style="font-size: 12px; color: var(--muted); line-height: 1.6;" x-text="drink.ingredients.join(' · ')"></p>
-                                    </div>
-                                </template>
-                                <div x-show="suggestion.matching_drinks.length === 0" class="next-drink-row">
-                                    <p style="font-size: 12px; font-style: italic; color: var(--muted);">No specific drinks matched yet — but adding this increases your cocktail score!</p>
-                                </div>
-                            </div>
+                            <button type="button" class="btn-add" @click="addSuggested(s)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                <span x-text="t('add')"></span>
+                            </button>
                         </div>
-                    </template>
-                </div>
+                        <div x-show="expandedSuggestion === index" x-cloak class="next-examples">
+                            <template x-for="d in s.matching_drinks" :key="d.name">
+                                <div class="next-example">
+                                    <span class="display-font" style="font-size: 16px; color: var(--cream);" x-text="d.name"></span>
+                                    <span style="font-size: 12px; color: var(--muted);"
+                                          x-text="d.missing_count > 0 ? t('needs') + ': ' + d.missing_ingredients.map(i => ing(i)).join(', ') : '✓ ' + t('ready_with_it')"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
             </section>
 
-            <!-- Results section -->
-            <section>
-                <!-- Section header -->
-                <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+            <!-- Results -->
+            <section id="results" style="scroll-margin-top: 16px;">
+                <div class="results-head">
                     <div>
-                        <h2 class="display-font" style="font-size: 26px; color: var(--cream);">Matches</h2>
+                        <h2 class="display-font" style="font-size: 26px; color: var(--cream);" x-text="t('matches')"></h2>
                         <p style="font-size: 13px; color: var(--muted); margin-top: 2px;">
-                            <span x-show="hasSearched && searchResults.length > 0" x-text="searchResults.length + ' drink' + (searchResults.length === 1 ? '' : 's') + ' found'"></span>
-                            <span x-show="hasSearched && searchResults.length === 0">No matches yet — try common staples like lime, sugar, vodka or gin.</span>
-                            <span x-show="!hasSearched">Run a search to see what you can make.</span>
+                            <span x-show="hasSearched && searchResults.length > 0" x-text="t('found', searchResults.length)"></span>
+                            <span x-show="hasSearched && searchResults.length === 0" x-text="t('none_found')"></span>
+                            <span x-show="!hasSearched" x-text="t('start')"></span>
                         </p>
                     </div>
-
-                    <div x-show="searchResults.length > 0" class="sort-toggle">
+                    <div x-show="searchResults.length > 1" class="sort-toggle">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted); margin-left: 6px; flex-shrink:0;"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4"/></svg>
-                        <button type="button" @click="sortOrder = 'match'" :class="sortOrder === 'match' ? 'sort-btn active' : 'sort-btn'">% Match</button>
-                        <button type="button"
-                            @click="sortOrder = sortOrder === 'alpha' ? 'alpha-desc' : 'alpha'"
+                        <button type="button" @click="sortOrder = 'match'" :class="sortOrder === 'match' ? 'sort-btn active' : 'sort-btn'" x-text="t('sort_match')"></button>
+                        <button type="button" @click="sortOrder = sortOrder === 'alpha' ? 'alpha-desc' : 'alpha'"
                             :class="(sortOrder === 'alpha' || sortOrder === 'alpha-desc') ? 'sort-btn active' : 'sort-btn'"
-                            x-text="sortOrder === 'alpha-desc' ? 'Z – A' : 'A – Z'">
-                        </button>
+                            x-text="sortOrder === 'alpha-desc' ? 'Z – A' : 'A – Z'"></button>
                     </div>
                 </div>
 
                 <!-- What you can make -->
-                <div x-show="resultMode === 'bar' && summary && searchResults.length > 0" style="margin-bottom: 16px;">
-                    <div class="summary-badge">
-                        <span class="dot"></span>
-                        <span style="color:#7DD4A0;font-weight:500;" x-text="summary ? summary.can_make : 0"></span>
-                        <span x-text="'you can make now' + (summary && summary.missing_one ? ' ·' : '')"></span>
-                        <span x-show="summary && summary.missing_one" style="color:#D4B84A;font-weight:500;" x-text="summary ? summary.missing_one : 0"></span>
-                        <span x-show="summary && summary.missing_one">missing just one ingredient</span>
-                    </div>
+                <div x-show="resultMode === 'bar' && summary && searchResults.length > 0 && !exactMatch" class="summary-badge" style="margin-bottom: 16px;">
+                    <span class="dot"></span>
+                    <span x-text="summary ? t('can_make', summary.can_make) : ''"></span>
+                    <template x-if="summary && summary.missing_one">
+                        <span style="color: var(--muted);">·</span>
+                    </template>
+                    <template x-if="summary && summary.missing_one">
+                        <span style="color:#D4B84A;" x-text="t('missing_one', summary.missing_one)"></span>
+                    </template>
                 </div>
 
                 <!-- How the description was understood -->
                 <div x-show="resultMode === 'describe' && nlFilters" class="filter-row">
-                    <span style="font-size: 12px; color: var(--muted); margin-right: 4px;">Understood as:</span>
-                    <template x-if="nlFilters && nlFilters.like"><span class="filter-chip" x-text="'like a ' + nlFilters.like"></span></template>
-                    <template x-for="i in (nlFilters ? nlFilters.include : [])" :key="'inc-' + i"><span class="filter-chip" style="color:#7DD4A0;" x-text="'with ' + i"></span></template>
-                    <template x-for="i in (nlFilters ? nlFilters.exclude : [])" :key="'exc-' + i"><span class="filter-chip" style="color:#F08070;" x-text="'no ' + i"></span></template>
-                    <template x-for="f in (nlFilters ? nlFilters.flavors : [])" :key="'fl-' + f"><span class="filter-chip" x-text="f"></span></template>
-                    <template x-if="nlFilters && nlFilters.strength && nlFilters.strength !== 'any'"><span class="filter-chip" x-text="nlFilters.strength"></span></template>
+                    <span style="font-size: 12px; color: var(--muted); margin-right: 4px;" x-text="t('understood')"></span>
+                    <template x-if="nlFilters && nlFilters.like"><span class="filter-chip" x-text="t('like_a') + ' ' + nlFilters.like"></span></template>
+                    <template x-for="i in (nlFilters ? nlFilters.include : [])" :key="'inc-' + i"><span class="filter-chip" style="color:#7DD4A0;" x-text="t('with') + ' ' + ing(i)"></span></template>
+                    <template x-for="i in (nlFilters ? nlFilters.exclude : [])" :key="'exc-' + i"><span class="filter-chip" style="color:#F08070;" x-text="t('without') + ' ' + ing(i)"></span></template>
+                    <template x-for="f in (nlFilters ? nlFilters.flavors : [])" :key="'fl-' + f"><span class="filter-chip" x-text="tr.flavor(f)"></span></template>
+                    <template x-if="nlFilters && nlFilters.strength && nlFilters.strength !== 'any'"><span class="filter-chip" x-text="t(nlFilters.strength)"></span></template>
                 </div>
 
-                <!-- Exact match banner -->
                 <div x-show="exactMatch && hasSearched && resultMode === 'bar'" class="exact-mode-badge" style="margin-bottom: 16px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                    <span style="font-size: 12px;">Exact match mode — showing drinks with only your ingredients</span>
+                    <span style="font-size: 12px;" x-text="t('exact_banner')"></span>
                 </div>
 
-                <!-- Empty state (not searched) -->
                 <div x-show="!hasSearched" class="empty-state">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: rgba(200,146,42,0.6); margin: 0 auto 12px; display:block;"><path d="M8 22h8M12 11v11M3 3h18l-2 8H5L3 3zM6 8h12"/></svg>
-                    <p style="font-size: 13px; color: var(--muted);">Add ingredients above and tap <span style="color: var(--cream-dim);">Search drinks</span>.</p>
+                    <p style="font-size: 13px; color: var(--muted);" x-text="t('start')"></p>
                 </div>
 
-                <!-- No results -->
-                <div x-show="hasSearched && searchResults.length === 0" class="empty-state">
-                    <p style="font-size: 13px; color: var(--muted);">No matches found. Try common staples like lime, sugar, vodka or gin.</p>
-                </div>
-
-                <!-- Drink cards grid -->
+                <!-- Drink cards -->
                 <div x-show="searchResults.length > 0" class="drink-grid">
                     <template x-for="drink in sortedResults()" :key="drink.name">
-                        <div class="drink-card">
-                            <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom: 12px;">
-                                <div>
-                                    <p class="display-font" style="font-size: 20px; font-weight: 600; color: var(--cream); line-height:1.2;" x-text="drink.name"></p>
-                                    <span x-show="!exactMatch" class="pill pill-amber" style="margin-top: 6px; display:inline-block;" x-text="(drink.similarity * 100).toFixed(1) + '% match'"></span>
-                                    <span x-show="drink.missing_count === 0" class="pill pill-green" style="margin-top: 6px; display:inline-block;">Ready to make</span>
-                                    <span x-show="drink.strength" class="pill" style="margin-top: 6px; display:inline-block; text-transform: capitalize; color: var(--muted); border: 1px solid var(--border);" x-text="drink.strength"></span>
-                                </div>
-                                <button @click="toggleBookmark(drink)" title="Save drink"
+                        <article class="drink-card">
+                            <div class="card-head">
+                                <h3 class="display-font drink-name" x-text="drink.name"></h3>
+                                <button @click="toggleBookmark(drink)" :title="t('save')" :aria-label="t('save')"
                                     :class="isBookmarked(drink.name) ? 'bookmark-btn saved' : 'bookmark-btn'">
                                     <svg x-show="!isBookmarked(drink.name)" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                                     <svg x-show="isBookmarked(drink.name)" x-cloak width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                                 </button>
                             </div>
 
-                            <!-- Ingredient matches -->
-                            <div x-show="!exactMatch && drink.ingredient_matches && drink.ingredient_matches.length > 0" class="flex flex-wrap gap-1.5" style="margin-bottom: 12px;">
-                                <template x-for="match in drink.ingredient_matches" :key="match.user_ingredient + match.matched_ingredient">
-                                    <span style="display: contents;">
-                                        <span x-show="match.score >= 100" class="match-chip-exact">
-                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                                            <span x-text="match.matched_ingredient"></span>
-                                        </span>
-                                        <span x-show="match.score < 100" class="match-chip">
-                                            <span x-show="match.original_user_ingredient" class="pill pill-orange" style="font-size:10px;" x-text="match.original_user_ingredient"></span>
-                                            <span x-text="match.user_ingredient" style="color: var(--cream);"></span>
-                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted);"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                                            <span x-text="match.matched_ingredient" style="color:var(--muted);"></span>
-                                            <span class="pill"
-                                                :class="{'pill-green': match.score > 85, 'pill-yellow': match.score > 70 && match.score <= 85, 'pill-red': match.score <= 70}"
-                                                style="font-size:10px;" x-text="Math.round(match.score) + '%'"></span>
-                                        </span>
+                            <div class="badge-row">
+                                <span x-show="drink.missing_count === 0" class="pill pill-green" x-text="t('ready')"></span>
+                                <span x-show="drink.missing_count > 0" class="pill pill-red" x-text="t('missing_n', drink.missing_count)"></span>
+                                <span x-show="!exactMatch" class="pill pill-amber" x-text="Math.round(drink.similarity * 100) + '% ' + t('match')"></span>
+                                <span x-show="drink.strength" class="pill pill-muted" x-text="drink.strength ? t(drink.strength) : ''"></span>
+                            </div>
+
+                            <!-- Ingredients: ✓ have, dashed = missing -->
+                            <div class="chip-row">
+                                <template x-for="c in chips(drink)" :key="c.name">
+                                    <span class="ing-chip" :class="c.state" :title="c.title">
+                                        <svg x-show="c.state === 'have'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                                        <span x-text="c.label"></span>
                                     </span>
                                 </template>
                             </div>
 
-                            <!-- Missing ingredients -->
-                            <div x-show="drink.missing_ingredients && drink.missing_ingredients.length > 0" class="flex flex-wrap gap-1.5" style="margin-bottom: 12px; align-items:center;">
-                                <span style="font-size: 11px; color: var(--muted); margin-right: 2px;">You need:</span>
-                                <template x-for="m in (drink.missing_ingredients || [])" :key="m">
-                                    <span class="missing-chip" x-text="m"></span>
-                                </template>
-                            </div>
-
                             <!-- Flavor profile -->
-                            <div x-show="drink.flavors" class="flavor-bar-wrap">
-                                <p style="font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px;">Flavor profile</p>
-                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 6px 24px;">
-                                    <template x-for="(score, flavor) in drink.flavors" :key="flavor">
-                                        <div x-show="score > 0.05" class="flavor-row">
-                                            <span style="font-size: 11px; text-transform: capitalize; color: var(--muted); width: 52px; flex-shrink:0;" x-text="flavor"></span>
-                                            <div style="flex:1; height:4px; background:rgba(255,255,255,0.07); border-radius:999px; overflow:hidden;">
-                                                <div style="height:100%; border-radius:999px; transition: width 0.4s ease;"
-                                                    :style="{
-                                                        width: score*100 + '%',
-                                                        background: flavor==='sweet'||flavor==='berry'   ? '#f472b6' :
-                                                                    flavor==='sour'||flavor==='citrus'   ? '#facc15' :
-                                                                    flavor==='bitter'||flavor==='spicy'  ? '#ef4444' :
-                                                                    flavor==='boozy'||flavor==='smoky'   ? '#d97706' :
-                                                                    flavor==='herbal'||flavor==='minty'  ? '#22c55e' :
-                                                                    flavor==='fruity'||flavor==='floral' ? '#c084fc' :
-                                                                                                          '#60a5fa'
-                                                    }">
-                                                </div>
-                                            </div>
-                                            <span style="font-size: 11px; font-family: monospace; color:var(--muted); width:28px; text-align:right; flex-shrink:0;" x-text="Math.round(score*100)+'%'"></span>
-                                        </div>
+                            <div x-show="flavorSegments(drink.flavors).length > 0" class="flavor-mini">
+                                <div class="flavor-strip">
+                                    <template x-for="seg in flavorSegments(drink.flavors)" :key="seg.f">
+                                        <span :style="{ width: (seg.v * 100) + '%', background: seg.color }"></span>
+                                    </template>
+                                </div>
+                                <div class="flavor-legend">
+                                    <template x-for="seg in flavorSegments(drink.flavors).slice(0, 3)" :key="seg.f">
+                                        <span><i :style="{ background: seg.color }"></i><span x-text="seg.label"></span></span>
                                     </template>
                                 </div>
                             </div>
 
-                            <!-- Ingredient list -->
-                            <p style="font-size: 12px; color: var(--muted); line-height:1.6;" x-text="drink.ingredients.join(' · ')"></p>
-
-                            <!-- Recipe -->
                             <details x-show="drink.recipe" class="recipe-details">
-                                <summary>How to make it</summary>
-                                <p x-text="drink.recipe"></p>
-                                <p x-show="drink.glass || drink.garnish" style="font-size: 12px; color: var(--muted);"
-                                   x-text="[drink.glass ? 'Glass: ' + drink.glass : '', drink.garnish ? 'Garnish: ' + drink.garnish : ''].filter(Boolean).join(' · ')"></p>
+                                <summary x-text="t('how_to')"></summary>
+                                <p x-text="recipeText(drink)"></p>
+                                <p x-show="drink.glass || drink.garnish" class="recipe-meta" x-text="recipeMeta(drink)"></p>
                             </details>
-                        </div>
+                        </article>
                     </template>
                 </div>
             </section>
@@ -1046,96 +868,72 @@
 
         <!-- ── SAVED TAB ── -->
         <div x-show="tab === 'bookmarks'" x-cloak class="stack-16">
-            <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div class="results-head">
                 <div>
-                    <h2 class="display-font" style="font-size: 26px; color: var(--cream);">Saved drinks</h2>
-                    <p style="font-size: 13px; color: var(--muted); margin-top: 2px;" x-text="bookmarks.length + ' bookmarked'"></p>
+                    <h2 class="display-font" style="font-size: 26px; color: var(--cream);" x-text="t('saved_title')"></h2>
+                    <p style="font-size: 13px; color: var(--muted); margin-top: 2px;" x-text="t('saved_count', bookmarks.length)"></p>
                 </div>
-                <button x-show="bookmarks.length > 0" type="button" @click="bookmarks = []; localStorage.setItem('drinkBookmarks_v2', '[]')" class="btn-danger-ghost">
+                <button x-show="bookmarks.length > 0" type="button" @click="clearBookmarks()" class="btn-danger-ghost">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                    Clear all
+                    <span x-text="t('clear_all')"></span>
                 </button>
             </div>
 
             <div x-show="bookmarks.length === 0" class="empty-state">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color: rgba(200,146,42,0.6); margin: 0 auto 12px; display:block;"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                <p style="font-size: 13px; color: var(--muted);">Tap the bookmark on any drink to save it here.</p>
+                <p style="font-size: 13px; color: var(--muted);" x-text="t('saved_empty')"></p>
             </div>
 
             <div x-show="bookmarks.length > 0" class="drink-grid">
                 <template x-for="drink in [...bookmarks].sort((a,b) => a.name.localeCompare(b.name))" :key="drink.name">
-                    <div class="drink-card">
-                        <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom: 10px;">
-                            <p class="display-font" style="font-size: 20px; font-weight: 600; color: var(--cream); line-height:1.2;" x-text="drink.name"></p>
-                            <button @click="toggleBookmark(drink)" title="Remove" class="bookmark-btn saved">
+                    <article class="drink-card">
+                        <div class="card-head">
+                            <h3 class="display-font drink-name" x-text="drink.name"></h3>
+                            <button @click="toggleBookmark(drink)" :title="t('remove')" :aria-label="t('remove')" class="bookmark-btn saved">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                             </button>
                         </div>
-                        <p style="font-size: 12px; color: var(--muted); line-height:1.6;" x-text="Array.isArray(drink.ingredients) ? drink.ingredients.join(' · ') : ''"></p>
+                        <div class="chip-row">
+                            <template x-for="name in (Array.isArray(drink.ingredients) ? drink.ingredients : [])" :key="name">
+                                <span class="ing-chip neutral" x-text="ing(name)"></span>
+                            </template>
+                        </div>
                         <details x-show="drink.recipe" class="recipe-details">
-                            <summary>How to make it</summary>
-                            <p x-text="drink.recipe"></p>
-                            <p x-show="drink.glass || drink.garnish" style="font-size: 12px; color: var(--muted);"
-                               x-text="[drink.glass ? 'Glass: ' + drink.glass : '', drink.garnish ? 'Garnish: ' + drink.garnish : ''].filter(Boolean).join(' · ')"></p>
+                            <summary x-text="t('how_to')"></summary>
+                            <p x-text="recipeText(drink)"></p>
+                            <p x-show="drink.glass || drink.garnish" class="recipe-meta" x-text="recipeMeta(drink)"></p>
                         </details>
-                    </div>
+                    </article>
                 </template>
             </div>
         </div>
     </div>
 
-    <!-- Footer -->
     <footer style="border-top: 1px solid var(--border); padding: 24px 0; margin-top: 48px;">
         <div style="max-width:1024px; margin:0 auto; padding: 0 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-            <p style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);">Sip thoughtfully · biritAI</p>
-            <div style="display:flex; align-items:center; gap:16px;">
-                <a href="https://github.com/xavier-joao/biritAI-web" target="_blank" rel="noopener"
-                   style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); text-decoration:none; transition:color 0.2s;"
-                   onmouseover="this.style.color='var(--cream)'" onmouseout="this.style.color='var(--muted)'">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
-                    xavier-joao
-                </a>
-            </div>
+            <p style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);" x-text="t('footer')"></p>
+            <a href="https://github.com/xavier-joao/biritAI-web" target="_blank" rel="noopener" class="footer-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+                xavier-joao
+            </a>
         </div>
     </footer>
 
-</div>
-
-<!-- Age gate -->
-<div id="age-gate" style="
-    position: fixed; inset: 0; z-index: 9999;
-    background: rgba(15, 11, 8, 0.92);
-    backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
-    padding: 24px;
-">
-    <div style="
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 40px 36px;
-        max-width: 380px; width: 100%;
-        text-align: center;
-    ">
-        <p class="display-font" style="font-size: 42px; font-weight: 600; color: var(--cream); line-height:1;">birit<span style="color:var(--amber);">AI</span></p>
-        <p style="font-size: 13px; color: var(--muted); margin-top: 10px; margin-bottom: 32px;">Please confirm your age to continue.</p>
-        <p style="font-size: 22px; font-weight: 500; color: var(--cream); margin-bottom: 6px;">Are you 18 or older?</p>
-        <p style="font-size: 12px; color: var(--muted); margin-bottom: 28px;">You must be of legal drinking age to use this app.</p>
-        <div style="display: flex; gap: 12px;">
-            <button onclick="document.getElementById('age-gate').style.display='none'" class="btn-primary" style="flex:1; padding: 13px;">
-                Yes, I am
-            </button>
-            <button onclick="window.location.href='https://www.google.com/search?q=kitten+images&tbm=isch'" style="
-                flex: 1; padding: 13px;
-                border-radius: 10px;
-                font-size: 13px; font-weight: 500;
-                letter-spacing: 0.08em; text-transform: uppercase;
-                background: transparent; color: var(--muted);
-                border: 1px solid var(--border); cursor: pointer;
-                transition: color 0.2s, border-color 0.2s;
-            " onmouseover="this.style.color='var(--cream)'; this.style.borderColor='var(--border-strong)'" onmouseout="this.style.color='var(--muted)'; this.style.borderColor='var(--border)'">
-                No, I'm not
-            </button>
+    <!-- Age gate -->
+    <div id="age-gate" x-data="{ open: (() => { try { return sessionStorage.getItem('ageOk') !== '1'; } catch (e) { return true; } })() }" x-show="open" class="age-gate">
+        <div class="age-box">
+            <p class="display-font" style="font-size: 42px; font-weight: 600; color: var(--cream); line-height:1;">birit<span style="color:var(--amber);">AI</span></p>
+            <p style="font-size: 13px; color: var(--muted); margin-top: 10px; margin-bottom: 32px;" x-text="t('age_confirm')"></p>
+            <p style="font-size: 22px; font-weight: 500; color: var(--cream); margin-bottom: 6px;" x-text="t('age_q')"></p>
+            <p style="font-size: 12px; color: var(--muted); margin-bottom: 28px;" x-text="t('age_note')"></p>
+            <div style="display: flex; gap: 12px;">
+                <button @click="open = false; try { sessionStorage.setItem('ageOk', '1') } catch (e) {}" class="btn-primary" style="flex:1; padding: 13px;" x-text="t('age_yes')"></button>
+                <button onclick="window.location.href='https://www.google.com/search?q=kitten+images&tbm=isch'" class="age-no" x-text="t('age_no')"></button>
+            </div>
+            <div class="lang-toggle" style="margin: 20px auto 0; width: max-content;">
+                <button type="button" @click="setLang('en')" :class="lang === 'en' ? 'active' : ''">EN</button>
+                <button type="button" @click="setLang('pt')" :class="lang === 'pt' ? 'active' : ''">PT</button>
+            </div>
         </div>
     </div>
 </div>
