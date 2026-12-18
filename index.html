@@ -565,6 +565,10 @@
         }
         .ing-chip.have { background: rgba(80,160,100,0.14); border: 1px solid rgba(80,160,100,0.35); color: #9FE0B8; }
         .ing-chip.missing { border: 1px dashed rgba(240,128,112,0.55); color: #F08070; }
+        .ing-chip.shared { border: 1px solid rgba(200,146,42,0.45); color: var(--amber-light); background: rgba(200,146,42,0.1); }
+        .recs-section { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--border); }
+        .because { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
+        .because b { color: var(--cream-dim); font-weight: 500; }
         .ing-chip.neutral { border: 1px solid rgba(255,255,255,0.1); color: var(--cream-dim); background: rgba(255,255,255,0.03); }
         .flavor-mini { margin-top: 12px; }
         .flavor-strip { display: flex; height: 5px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.06); }
@@ -624,7 +628,7 @@
 
             <nav class="tab-nav">
                 <button type="button" @click="tab = 'search'" :class="tab === 'search' ? 'tab-link active' : 'tab-link'" x-text="t('tab_search')"></button>
-                <button type="button" @click="tab = 'bookmarks'" :class="tab === 'bookmarks' ? 'tab-link active' : 'tab-link'">
+                <button type="button" @click="openSaved()" :class="tab === 'bookmarks' ? 'tab-link active' : 'tab-link'">
                     <span x-text="t('tab_saved')"></span>
                     <span x-show="bookmarks.length > 0" x-text="bookmarks.length" class="count-badge"></span>
                 </button>
@@ -906,6 +910,54 @@
                     </article>
                 </template>
             </div>
+
+            <!-- Recommendations from saved drinks -->
+            <section x-show="bookmarks.length > 0" class="recs-section" id="recs">
+                <div class="results-head">
+                    <div>
+                        <h2 class="display-font" style="font-size: 24px; color: var(--cream);" x-text="t('recs_title')"></h2>
+                        <p style="font-size: 13px; color: var(--muted); margin-top: 2px;"
+                           x-text="ingredientTags.length ? t('recs_sub_bar', bookmarks.length) : t('recs_sub', bookmarks.length)"></p>
+                    </div>
+                </div>
+                <p x-show="ready && recs.length === 0" style="font-size: 13px; color: var(--muted);" x-text="t('recs_none')"></p>
+                <div x-show="recs.length > 0" class="drink-grid">
+                    <template x-for="drink in visibleRecs()" :key="'rec-' + drink.name">
+                        <article class="drink-card">
+                            <div class="card-head">
+                                <h3 class="display-font drink-name" x-text="drink.name"></h3>
+                                <button @click="toggleBookmark(drink)" :title="t('save')" :aria-label="t('save')"
+                                    :class="isBookmarked(drink.name) ? 'bookmark-btn saved' : 'bookmark-btn'">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                </button>
+                            </div>
+                            <p class="because"><span x-text="t('because')"></span> <b x-text="drink.because"></b></p>
+                            <div class="badge-row">
+                                <span x-show="drink.missing_count === 0" class="pill pill-green" x-text="t('ready')"></span>
+                                <span x-show="drink.missing_count > 0" class="pill pill-red" x-text="t('missing_n', drink.missing_count)"></span>
+                                <span class="pill pill-amber" x-text="Math.round(drink.similarity * 100) + '% ' + t('match')"></span>
+                                <span x-show="drink.strength" class="pill pill-muted" x-text="drink.strength ? t(drink.strength) : ''"></span>
+                            </div>
+                            <div class="chip-row">
+                                <template x-for="c in recChips(drink)" :key="c.name">
+                                    <span class="ing-chip" :class="c.state" :title="c.title">
+                                        <svg x-show="c.state === 'have'" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                                        <span x-text="c.label"></span>
+                                    </span>
+                                </template>
+                            </div>
+                            <details x-show="drink.recipe" class="recipe-details">
+                                <summary x-text="t('how_to')"></summary>
+                                <p x-text="recipeText(drink)"></p>
+                                <p x-show="drink.glass || drink.garnish" class="recipe-meta" x-text="recipeMeta(drink)"></p>
+                            </details>
+                        </article>
+                    </template>
+                </div>
+                <div x-show="recs.length > recLimit" style="text-align:center; margin-top: 18px;">
+                    <button type="button" class="link-btn" @click="recLimit += 6" x-text="t('show_more')"></button>
+                </div>
+            </section>
         </div>
     </div>
 

@@ -9,6 +9,7 @@ This is the static version of [drink-suggester](https://github.com/xavier-joao/d
 - **Suggest next:** the ingredients that would unlock the most new drinks.
 - **Describe it:** search in plain words, e.g. "something fruity and light with gin, no egg" or "like a negroni but lighter".
 - **Saved:** bookmark drinks (stored in your browser).
+- **Recommended for you:** the Saved tab suggests drinks like the ones you saved: same key ingredients (rarer ones count more) and a similar flavor profile, each with the saved drink it's based on. If you've entered your bar, it also shows what you're missing.
 - **English / Português:** switch language in the header. Ingredients, glasses, recipes and garnishes are all translated, and you can type ingredients in Portuguese ("limão", "gim", "açúcar") or describe a drink in Portuguese ("parecido com negroni mas mais leve, sem ovo").
 
 Brands, synonyms and typos are understood: "Cointreau" → orange liqueur, "tanqueray" → gin, "simple syrup" → sugar syrup, "vodak" → vodka. A generic name like "rum" also matches white, dark or aged rum.

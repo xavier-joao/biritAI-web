@@ -36,6 +36,8 @@ window.drinkApp = function () {
     acSuggestions: [],
     acIndex: -1,
     acOpen: false,
+    recs: [],
+    recLimit: 6,
 
     async init() {
       try {
@@ -46,6 +48,7 @@ window.drinkApp = function () {
         const engine = await window.engineReady;
         this.vocab = engine.vocabList;
         this.ready = true;
+        this.refreshRecs();
       } catch (e) {
         console.error(e);
         this.loadError = true;
@@ -270,9 +273,33 @@ window.drinkApp = function () {
       const i = this.bookmarks.findIndex((b) => b.name === drink.name);
       if (i > -1) this.bookmarks.splice(i, 1); else this.bookmarks.push(drink);
       this.saveBookmarks();
+      this.refreshRecs();
     },
     isBookmarked(name) { return this.bookmarks.some((b) => b.name === name); },
-    clearBookmarks() { this.bookmarks = []; this.saveBookmarks(); },
+    clearBookmarks() { this.bookmarks = []; this.saveBookmarks(); this.refreshRecs(); },
+    openSaved() { this.tab = 'bookmarks'; this.refreshRecs(); },
+
+    // ---- recommendations from saved drinks --------------------------------
+    // Uses the ingredients in "Your bar" too, if any, to show what's missing.
+    async refreshRecs() {
+      if (!this.bookmarks.length) { this.recs = []; return; }
+      try {
+        const engine = await window.engineReady;
+        this.recs = engine.recommend(this.bookmarks.map((b) => b.name), this.ingredientTags, 18);
+      } catch (err) {
+        console.error(err);
+        this.recs = [];
+      }
+    },
+    visibleRecs() { return this.recs.slice(0, this.recLimit); },
+    // Without a bar, ingredients shared with the saved drink are highlighted.
+    recChips(drink) {
+      if (drink.missing_ingredients) return this.chips(drink);
+      const shared = new Set(drink.shared || []);
+      return drink.ingredients.map((name) => ({
+        name, label: this.ing(name), state: shared.has(name) ? 'shared' : 'neutral', title: '',
+      }));
+    },
     saveBookmarks() {
       try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(this.bookmarks)); } catch (e) { /* ignore */ }
     },

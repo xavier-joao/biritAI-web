@@ -534,9 +534,130 @@ export function createEngine({ drinks: rawDrinks, aliases: rawAliases, flavorMap
     return { filters, similar_drinks: rank(filters) };
   }
 
+  // ---- recommendations from saved drinks --------------------------------
+  const byName = new Map();
+  drinks.forEach((d, i) => { if (!byName.has(d.name)) byName.set(d.name, i); });
+
+  // Ingredient vector with rare ingredients weighing more, scaled to length 1.
+  function unitVector(ingredients) {
+    const v = new Map();
+    let norm = 0;
+    for (const i of ingredients) { const w = weight(i); v.set(i, w); norm += w * w; }
+    norm = Math.sqrt(norm) || 1;
+    for (const [k, w] of v) v.set(k, w / norm);
+    return v;
+  }
+  const dot = (a, b) => { let s = 0; for (const [k, w] of a) if (b.has(k)) s += w * b.get(k); return s; };
+  function flavorCosine(a, b) {
+    let s = 0; let na = 0; let nb = 0;
+    for (const f of Object.keys(a)) { s += a[f] * (b[f] || 0); na += a[f] ** 2; nb += (b[f] || 0) ** 2; }
+    return na && nb ? s / Math.sqrt(na * nb) : 0;
+  }
+  const setKey = (ingredients) => [...ingredients].sort().join('|');
+  const baseOf = (name) => name.replace(/\s*\([^)]*\)|\s+cocktail$|^the\s+/g, '').trim();
+  const wordRe = (b) => new RegExp(`(?<![a-z])${escapeRegExp(b)}(?![a-z])`);
+
+  // Drinks like the saved ones. Each result says which saved drink it is
+  // closest to (`because`) and what they share. If the user's bar is given,
+  // drinks they can (almost) make get a small boost and show what's missing.
+  function recommend(savedNames, barIngredients = [], topN = 12) {
+    const saved = [...new Set(savedNames)].map((n) => byName.get(n)).filter((i) => i !== undefined);
+    if (!saved.length) return [];
+
+    // Taste profile: the average of the saved drinks' ingredient vectors.
+    const savedVecs = saved.map((i) => unitVector(drinks[i].ingredients));
+    const profile = new Map();
+    for (const v of savedVecs) for (const [k, w] of v) profile.set(k, (profile.get(k) || 0) + w / saved.length);
+    let pNorm = 0;
+    for (const w of profile.values()) pNorm += w * w;
+    pNorm = Math.sqrt(pNorm) || 1;
+
+    const savedFlavor = Object.fromEntries(Object.keys(flavorMap).map((f) => [f, 0]));
+    for (const i of saved) {
+      const fp = flavorProbabilities(drinks[i].ingredients);
+      for (const f of Object.keys(savedFlavor)) savedFlavor[f] += (fp[f] || 0) / saved.length;
+    }
+
+    const { names: bar, typed, scores } = resolveUserIngredients(barIngredients);
+    const barSet = expand(bar);
+    const useBar = bar.length > 0;
+
+    const ids = new Set();
+    for (const ing of profile.keys()) (index.get(ing) || []).forEach((i) => ids.add(i));
+    const skip = new Set(saved);
+
+    const scored = [];
+    for (const idx of ids) {
+      if (skip.has(idx)) continue;
+      const d = drinks[idx];
+      const v = unitVector(d.ingredients);
+      const ingSim = dot(v, profile) / pNorm;
+      if (ingSim < 0.15) continue;
+      const flavorSim = flavorCosine(savedFlavor, flavorProbabilities(d.ingredients));
+      let score = 0.8 * ingSim + 0.2 * flavorSim;
+      if (useBar) {
+        const have = d.ingredients.filter((i) => barSet.has(i));
+        score = 0.85 * score + 0.15 * (weighted(have) / (weighted(d.ingredients) || 1));
+      }
+      scored.push([score, d.ingredients.length, d.name, idx, v]);
+    }
+    scored.sort((a, b) => b[0] - a[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+
+    // Spread the picks: skip recipes with the same ingredients as one already
+    // shown, share the list across the saved drinks, and allow at most two
+    // renamed versions of a saved drink ("vanilla espresso martini"). Picks
+    // held back by the last two rules only fill up a short list.
+    const seenSets = new Set(saved.map((i) => setKey(drinks[i].ingredients)));
+    const perAnchor = Math.ceil(topN / saved.length) + 1;
+    const anchorCount = new Map();
+    const bases = new Set();
+    for (const i of saved) {
+      const name = drinks[i].name;
+      bases.add(baseOf(name));
+      // Known drink names inside it too: "aged negroni" -> "negroni".
+      for (const [b] of drinkNames) if (name.includes(b) && wordRe(b).test(name)) bases.add(b);
+    }
+    const savedBases = [...bases].filter((b) => b.length >= 4).map((b) => [b, wordRe(b)]);
+    const variantCount = new Map();
+
+    const out = [];
+    const overflow = [];
+    const take = (idx, score, anchor) => {
+      const r = drinkResult(idx, bar, typed, scores, Math.min(1, score));
+      if (!useBar) { r.missing_ingredients = null; r.missing_count = null; }
+      r.because = drinks[anchor].name;
+      r.shared = drinks[idx].ingredients.filter((i) => drinks[anchor].set.has(i));
+      r.strength = drinkStrength(r.ingredients);
+      out.push(r);
+    };
+    for (const [score, , , idx, v] of scored) {
+      if (out.length >= topN) break;
+      const key = setKey(drinks[idx].ingredients);
+      if (seenSets.has(key)) continue;
+      seenSets.add(key);
+      let best = 0; let bestSim = -1;
+      savedVecs.forEach((sv, j) => { const s = dot(v, sv); if (s > bestSim) { bestSim = s; best = j; } });
+      const anchor = saved[best];
+      const variantOf = savedBases.filter(([, re]) => re.test(drinks[idx].name)).map(([b]) => b);
+      if ((anchorCount.get(anchor) || 0) >= perAnchor
+          || variantOf.some((b) => (variantCount.get(b) || 0) >= 2)) {
+        // Other drinks fill up before more renamed versions do.
+        if (overflow.length < 3 * topN) overflow.push([idx, score, anchor, variantOf.length > 0]);
+        continue;
+      }
+      variantOf.forEach((b) => variantCount.set(b, (variantCount.get(b) || 0) + 1));
+      anchorCount.set(anchor, (anchorCount.get(anchor) || 0) + 1);
+      take(idx, score, anchor);
+    }
+    overflow.sort((a, b) => a[3] - b[3]);
+    for (const [idx, score, anchor] of overflow) { if (out.length >= topN) break; take(idx, score, anchor); }
+    out.sort((a, b) => b.similarity - a.similarity);
+    return out;
+  }
+
   return {
     vocabList, drinkCount: drinks.length,
-    suggest, exactMatch, suggestNext, search,
+    suggest, exactMatch, suggestNext, search, recommend,
     resolve, canonical, plain, // exposed for testing
   };
 }
